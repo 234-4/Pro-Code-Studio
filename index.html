@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pro Code Studio</title>
+  <style>
+    :root{
+      --bg:#0f172a;
+      --panel:#111827;
+      --text:#fff;
+      --editor:#1e293b;
+      --accent:#3b82f6;
+    }
+
+    body.light{
+      --bg:#f1f5f9;
+      --panel:#ffffff;
+      --text:#0f172a;
+      --editor:#e2e8f0;
+      --accent:#2563eb;
+    }
+
+    body{
+      margin:0;
+      font-family:Arial;
+      background:var(--bg);
+      color:var(--text);
+      height:100vh;
+      display:flex;
+      flex-direction:column;
+    }
+
+    header{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      padding:10px;
+      background:var(--panel);
+      font-weight:bold;
+    }
+
+    .btns button{
+      margin-left:5px;
+      padding:6px 10px;
+      border:none;
+      border-radius:5px;
+      cursor:pointer;
+      background:var(--accent);
+      color:#fff;
+      font-size:12px;
+    }
+
+    .tabs{
+      display:flex;
+      background:var(--panel);
+    }
+
+    .tabs button{
+      flex:1;
+      padding:10px;
+      border:none;
+      cursor:pointer;
+      background:transparent;
+      color:var(--text);
+    }
+
+    .tabs button.active{
+      background:var(--accent);
+    }
+
+    .container{
+      flex:1;
+      display:flex;
+      gap:10px;
+      padding:10px;
+    }
+
+    textarea{
+      width:100%;
+      height:100%;
+      background:var(--editor);
+      color:var(--text);
+      border:none;
+      padding:10px;
+      font-family:monospace;
+      resize:none;
+      outline:none;
+      display:none;
+    }
+
+    textarea.active{
+      display:block;
+    }
+
+    iframe{
+      flex:1;
+      border:none;
+      background:white;
+    }
+
+    .editor{
+      flex:1;
+      display:flex;
+      flex-direction:column;
+    }
+
+    .label{
+      font-size:12px;
+      opacity:.7;
+      margin-bottom:5px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>Pro Code Studio</div>
+  <div class="btns">
+    <button onclick="runCode()">Run</button>
+    <button onclick="saveCode()">Save</button>
+    <button onclick="downloadCode()">Download</button>
+    <button onclick="shareCode()">Share</button>
+    <button onclick="toggleTheme()">Theme</button>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="active" onclick="switchTab('html')">HTML</button>
+  <button onclick="switchTab('css')">CSS</button>
+  <button onclick="switchTab('js')">JS</button>
+</div>
+
+<div class="container">
+  <div class="editor">
+    <div class="label">Editor</div>
+    <textarea id="html" class="active" oninput="autoRun()"></textarea>
+    <textarea id="css" oninput="autoRun()"></textarea>
+    <textarea id="js" oninput="autoRun()"></textarea>
+  </div>
+
+  <iframe id="output"></iframe>
+</div>
+
+<script>
+const html = document.getElementById('html');
+const css = document.getElementById('css');
+const js = document.getElementById('js');
+const output = document.getElementById('output');
+
+function runCode(){
+  output.srcdoc = `
+  ${html.value}
+  <style>${css.value}</style>
+  <script>${js.value}<\/script>
+  `;
+  saveCode();
+}
+
+function autoRun(){
+  clearTimeout(window.t);
+  window.t = setTimeout(runCode,300);
+}
+
+function saveCode(){
+  const data = {html:html.value,css:css.value,js:js.value};
+  localStorage.setItem('code', JSON.stringify(data));
+}
+
+function loadCode(){
+  const data = JSON.parse(localStorage.getItem('code')) || {};
+  html.value = data.html || '<h1>Hello</h1>';
+  css.value = data.css || 'h1{color:red;text-align:center;}';
+  js.value = data.js || 'console.log("ready")';
+}
+
+function downloadCode(){
+  const blob = new Blob([
+`<!DOCTYPE html><html><head><style>${css.value}</style></head><body>${html.value}<script>${js.value}<\/script></body></html>`
+  ],{type:'text/html'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='code.html';
+  a.click();
+}
+
+function toggleTheme(){
+  document.body.classList.toggle('light');
+}
+
+function switchTab(tab){
+  document.querySelectorAll('textarea').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
+
+  document.getElementById(tab).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// SHARE CODE (URL BASED)
+function shareCode(){
+  const data = btoa(JSON.stringify({
+    html:html.value,
+    css:css.value,
+    js:js.value
+  }));
+
+  const url = location.origin + location.pathname + '#code=' + data;
+  navigator.clipboard.writeText(url);
+  alert('Share link copied!');
+}
+
+// LOAD FROM URL
+function loadFromURL(){
+  const hash = location.hash;
+  if(hash.includes('#code=')){
+    try{
+      const data = JSON.parse(atob(hash.replace('#code=','')));
+      html.value=data.html;
+      css.value=data.css;
+      js.value=data.js;
+    }catch(e){}
+  }
+}
+
+loadCode();
+loadFromURL();
+runCode();
+</script>
+
+</body>
+</html>
